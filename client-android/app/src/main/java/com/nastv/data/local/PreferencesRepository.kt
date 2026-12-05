@@ -35,6 +35,7 @@ class PreferencesRepository @Inject constructor(
         val BUFFER_MIN_DURATION_KEY = intPreferencesKey(Constants.PREF_BUFFER_MIN_DURATION)
         val BUFFER_MAX_DURATION_KEY = intPreferencesKey(Constants.PREF_BUFFER_MAX_DURATION)
         val AD_BLOCK_ENABLED_KEY = booleanPreferencesKey(Constants.PREF_AD_BLOCK_ENABLED)
+        val REQUIRE_LOGIN_ON_START_KEY = booleanPreferencesKey("require_login_on_start")
         
         // 新增：服务器和账号存储
         val SERVERS_KEY = stringPreferencesKey("servers_json")
@@ -90,6 +91,11 @@ class PreferencesRepository @Inject constructor(
 
     val adBlockEnabledFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[AD_BLOCK_ENABLED_KEY] ?: false
+    }
+
+    /** 启动时是否必须手动选择用户并输入密码（true 则跳过自动登录） */
+    val requireLoginOnStartFlow: Flow<Boolean> = dataStore.data.map { preferences ->
+        preferences[REQUIRE_LOGIN_ON_START_KEY] ?: false
     }
 
     suspend fun getServerUrl(): String {
@@ -165,6 +171,12 @@ class PreferencesRepository @Inject constructor(
     suspend fun saveAdBlockEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[AD_BLOCK_ENABLED_KEY] = enabled
+        }
+    }
+
+    suspend fun saveRequireLoginOnStart(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[REQUIRE_LOGIN_ON_START_KEY] = enabled
         }
     }
 

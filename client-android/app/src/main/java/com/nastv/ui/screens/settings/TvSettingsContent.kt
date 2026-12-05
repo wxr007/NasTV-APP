@@ -87,6 +87,7 @@ fun TvSettingsContent(
     val adBlockEnabled by viewModel.adBlockEnabled.collectAsState()
     val useImageProxy by viewModel.useImageProxy.collectAsState()
     val forceTvMode by viewModel.forceTvMode.collectAsState()
+    val requireLoginOnStart by viewModel.requireLoginOnStart.collectAsState()
     val username by viewModel.username.collectAsState()
     val userRole by viewModel.userRole.collectAsState()
     val serverName by viewModel.serverName.collectAsState()
@@ -149,6 +150,8 @@ fun TvSettingsContent(
                             username = username,
                             userRole = userRole,
                             serverName = serverName,
+                            requireLoginOnStart = requireLoginOnStart,
+                            onToggleRequireLogin = { viewModel.setRequireLoginOnStart(it) },
                             onLogout = { showLogoutConfirm = true }
                         )
 
@@ -210,6 +213,8 @@ private fun AccountSection(
     username: String?,
     userRole: String?,
     serverName: String?,
+    requireLoginOnStart: Boolean,
+    onToggleRequireLogin: (Boolean) -> Unit,
     onLogout: () -> Unit
 ) {
     TvInfoRow(title = "当前用户", value = username ?: "未登录")
@@ -217,6 +222,13 @@ private fun AccountSection(
     TvInfoRow(title = "账号角色", value = roleLabel(userRole))
     TvRowDivider()
     TvInfoRow(title = "登录服务器", value = serverName ?: "-")
+    TvRowDivider()
+    TvActionRow(
+        title = "启动时需要登录",
+        subtitle = "每次打开应用先选择用户并输入密码",
+        trailing = { TvSwitchIndicator(requireLoginOnStart) },
+        onActivate = { onToggleRequireLogin(!requireLoginOnStart) }
+    )
     TvRowDivider()
     TvActionRow(
         title = "退出登录",

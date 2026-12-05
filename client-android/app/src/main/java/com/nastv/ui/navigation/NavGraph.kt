@@ -79,6 +79,17 @@ fun NavGraph(
             Log.d("NavGraph", "Server health check passed")
         }
 
+        // 2.5 用户开启了「启动时需要登录」：跳过自动登录，直接去登录页选用户
+        val requireLoginOnStart = preferencesRepository.requireLoginOnStartFlow.first()
+        if (requireLoginOnStart) {
+            Log.d("NavGraph", "requireLoginOnStart=true，跳过自动登录，去登录页")
+            navController.navigate(Screen.Login.createRoute(serverId)) {
+                popUpTo(Screen.ServerSelect.route) { inclusive = true }
+            }
+            initialNavigationDone = true
+            return@LaunchedEffect
+        }
+
         // 3. 有 token，尝试自动登录
         if (!token.isNullOrEmpty() && !accountId.isNullOrEmpty()) {
             try {

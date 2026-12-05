@@ -37,6 +37,9 @@ class SettingsViewModel @Inject constructor(
     private val _adBlockEnabled = MutableStateFlow(false)
     val adBlockEnabled: StateFlow<Boolean> = _adBlockEnabled.asStateFlow()
 
+    private val _requireLoginOnStart = MutableStateFlow(false)
+    val requireLoginOnStart: StateFlow<Boolean> = _requireLoginOnStart.asStateFlow()
+
     private val _bufferMaxDuration = MutableStateFlow(100)
     val bufferMaxDuration: StateFlow<Int> = _bufferMaxDuration.asStateFlow()
 
@@ -59,6 +62,7 @@ class SettingsViewModel @Inject constructor(
             _forceTvMode.value = preferencesRepository.forceTvModeFlow.first()
             _themeMode.value = preferencesRepository.themeModeFlow.first()
             _adBlockEnabled.value = preferencesRepository.adBlockEnabledFlow.first()
+            _requireLoginOnStart.value = preferencesRepository.requireLoginOnStartFlow.first()
             _bufferMaxDuration.value = preferencesRepository.bufferMaxDurationFlow.first()
             _bufferMinDuration.value = preferencesRepository.bufferMinDurationFlow.first()
             _username.value = preferencesRepository.usernameFlow.first()
@@ -116,6 +120,13 @@ class SettingsViewModel @Inject constructor(
         _themeMode.value = mode
         viewModelScope.launch {
             preferencesRepository.saveThemeMode(mode)
+        }
+    }
+
+    fun setRequireLoginOnStart(enabled: Boolean) {
+        _requireLoginOnStart.value = enabled
+        viewModelScope.launch {
+            preferencesRepository.saveRequireLoginOnStart(enabled)
         }
     }
 

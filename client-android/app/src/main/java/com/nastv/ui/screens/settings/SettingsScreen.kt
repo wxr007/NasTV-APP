@@ -62,6 +62,7 @@ fun SettingsScreen(
     val forceTvMode by viewModel.forceTvMode.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
     val adBlockEnabled by viewModel.adBlockEnabled.collectAsState()
+    val requireLoginOnStart by viewModel.requireLoginOnStart.collectAsState()
     val bufferMaxDuration by viewModel.bufferMaxDuration.collectAsState()
     val bufferMinDuration by viewModel.bufferMinDuration.collectAsState()
     val username by viewModel.username.collectAsState()
@@ -231,6 +232,31 @@ fun SettingsScreen(
             }
             
             Spacer(modifier = Modifier.height(if (isTv) 16.dp else 12.dp))
+
+            // 启动时需要登录
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "启动时需要登录",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        text = "每次打开应用先选择用户并输入密码",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = requireLoginOnStart,
+                    onCheckedChange = { viewModel.setRequireLoginOnStart(it) }
+                )
+            }
 
             var isLogoutFocused by remember { mutableStateOf(false) }
             var logoutYPos by remember { mutableFloatStateOf(0f) }
