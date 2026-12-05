@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -276,6 +277,7 @@ fun TVHomeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .onFocusChanged { isFocused = it.isFocused }
+                                    .clip(RoundedCornerShape(8.dp))
                                     .clickable {
                                         if (source.id != selectedSource?.id) {
                                             viewModel.selectSource(source)
@@ -414,6 +416,7 @@ private fun TvFilterChip(selected: Boolean, onClick: () -> Unit, label: String, 
     Box(
         modifier = modifier
             .onFocusChanged { isFocused = it.isFocused }
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .background(color = if (selected) NasTVAccent else Color.Transparent, shape = RoundedCornerShape(8.dp))
             .border(2.dp, borderColor, RoundedCornerShape(8.dp))
@@ -427,6 +430,7 @@ private fun TvSourceButton(sourceName: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .onFocusChanged { isFocused = it.isFocused }
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .background(
                 color = if (isFocused) NasTVPrimaryGold.copy(alpha = 0.2f) else Color.Transparent,
@@ -457,6 +461,7 @@ private fun TvIconButton(onClick: () -> Unit, icon: androidx.compose.ui.graphics
     Box(
         modifier = Modifier
             .onFocusChanged { isFocused = it.isFocused }
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .background(color = backgroundColor, shape = RoundedCornerShape(8.dp))
             .padding(8.dp)

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -310,6 +311,7 @@ private fun TvFilterChip(
         Box(
             modifier = Modifier
                 .onFocusChanged { isFocused = it.isFocused }
+                .clip(RoundedCornerShape(8.dp))
                 .clickable(onClick = onClick)
                 .background(
                     color = if (selected) NasTVAccent else Color.Transparent,
@@ -349,6 +351,7 @@ private fun TvIconButton(
         Box(
             modifier = Modifier
                 .onFocusChanged { isFocused = it.isFocused }
+                .clip(RoundedCornerShape(8.dp))
                 .clickable(onClick = onClick)
                 .background(
                     color = backgroundColor,

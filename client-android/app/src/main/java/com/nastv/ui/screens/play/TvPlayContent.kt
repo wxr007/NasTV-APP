@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -487,6 +488,7 @@ fun TvPlayContent(
                             .focusRequester(playerFocusRequester)
                             .tvFocusable()
                             .onFocusChanged { isPlayerFocused = it.isFocused }
+                            .clip(RoundedCornerShape(4.dp))
                             .clickable { isPlayerMaximized = true }
                     ) {
                         playerContent(exoPlayer)
@@ -701,6 +703,7 @@ fun TvPlayContent(
                                         .tvFocusable()
                                         .focusRequester(descFocusRequester)
                                         .onFocusChanged { isDescFocused = it.isFocused }
+                                        .clip(RoundedCornerShape(8.dp))
                                         .clickable { showDescriptionDialog = true }
                                         .background(Color(0xFF2A2A2A), RoundedCornerShape(8.dp))
                                         .border(2.dp, descBorderColor, RoundedCornerShape(8.dp))
@@ -726,6 +729,7 @@ fun TvPlayContent(
                                 modifier = Modifier
                                     .tvFocusable()
                                     .onFocusChanged { isFavoriteFocused = it.isFocused }
+                                    .clip(RoundedCornerShape(8.dp))
                                     .clickable { onToggleFavorite() }
                                     .background(Color(0xFF2A2A2A), RoundedCornerShape(8.dp))
                                     .border(2.dp, favBorderColor, RoundedCornerShape(8.dp))
@@ -755,6 +759,7 @@ fun TvPlayContent(
                                     .tvFocusable()
                                     .focusRequester(settingsFocusRequester)
                                     .onFocusChanged { isSettingsFocused = it.isFocused }
+                                    .clip(RoundedCornerShape(8.dp))
                                     .clickable { showSettingsDrawer = true }
                                     .background(Color(0xFF2A2A2A), RoundedCornerShape(8.dp))
                                     .border(2.dp, settingsBorderColor, RoundedCornerShape(8.dp))
@@ -790,6 +795,7 @@ fun TvPlayContent(
                                     modifier = Modifier
                                         .tvFocusable()
                                         .onFocusChanged { isFocused = it.isFocused }
+                                        .clip(RoundedCornerShape(8.dp))
                                         .clickable { onSelectLine(index) }
                                         .background(bgColor, RoundedCornerShape(8.dp))
                                         .border(2.dp, lineBorderColor, RoundedCornerShape(8.dp))
@@ -835,6 +841,7 @@ fun TvPlayContent(
                                     .onFocusChanged { isSortFocused = it.isFocused }
                                     .background(Color(0xFF333333), RoundedCornerShape(8.dp))
                                     .border(2.dp, sortBorderColor, RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(8.dp))
                                     .clickable { sortAscending = !sortAscending }
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
@@ -852,6 +859,7 @@ fun TvPlayContent(
                                     .onFocusChanged { isArrowFocused = it.isFocused }
                                     .background(Color(0xFF333333), RoundedCornerShape(8.dp))
                                     .border(2.dp, arrowBorderColor, RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(8.dp))
                                     .clickable { sortAscending = !sortAscending }
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
@@ -879,6 +887,7 @@ fun TvPlayContent(
                                         .onFocusChanged { isGroupFocused = it.isFocused }
                                         .background(Color(0xFF333333), RoundedCornerShape(8.dp))
                                         .border(2.dp, groupBorderColor, RoundedCornerShape(8.dp))
+                                        .clip(RoundedCornerShape(8.dp))
                                         .clickable { scrollTarget = scrollPositionPx }
                                         .padding(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
@@ -929,6 +938,7 @@ fun TvPlayContent(
                                                         isFocused = it.isFocused
                                                         isEpisodeFocused = it.isFocused
                                                     }
+                                                    .clip(RoundedCornerShape(8.dp))
                                                     .clickable { onPlayEpisode(episode) }
                                                     .background(epBgColor, RoundedCornerShape(8.dp))
                                                     .border(2.dp, epBorderColor, RoundedCornerShape(8.dp))
@@ -1231,6 +1241,7 @@ fun TvPlayContent(
                                         .weight(1f)
                                         .tvFocusable()
                                         .onFocusChanged { isFocused = it.isFocused }
+                                        .clip(RoundedCornerShape(8.dp))
                                         .clickable {
                                             tempResizeMode = index
                                             resizeMode = index
@@ -1262,6 +1273,7 @@ fun TvPlayContent(
                                 .focusRequester(adBlockFocusRequester)
                                 .focusProperties { canFocus = true }
                                 .onFocusChanged { isAdBlockFocused = it.isFocused }
+                                .clip(RoundedCornerShape(8.dp))
                                 .clickable { onToggleAdBlock(!adBlockEnabled) }
                                 .background(
                                     if (isAdBlockFocused) Color(0xFFFFD700).copy(alpha = 0.2f) else Color(0xFF333333),

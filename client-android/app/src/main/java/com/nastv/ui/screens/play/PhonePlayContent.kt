@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -439,6 +440,7 @@ fun PhonePlayContent(
                                         null,
                                     modifier = Modifier
                                         .fillMaxSize()
+                                        .clip(RoundedCornerShape(8.dp))
                                         .clickable { onPlayEpisode(episode) }
                                 ) {
                                     Column(
