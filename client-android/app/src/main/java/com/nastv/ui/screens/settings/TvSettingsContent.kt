@@ -234,34 +234,34 @@ private fun PlaybackSection(
     onSeekChange: (Int) -> Unit,
     onBufferChange: (Int, Int) -> Unit
 ) {
-    TvActionRow(
+    TvStepperRow(
         title = "快进 / 快退时长",
-        subtitle = "遥控器左右键调整（5–30 秒）",
-        trailing = { TvStepIndicator("${seekDuration} 秒") },
-        onLeft = { onSeekChange((seekDuration - 1).coerceAtLeast(5)) },
-        onRight = { onSeekChange((seekDuration + 1).coerceAtMost(30)) }
+        subtitle = "范围 5–30 秒，步进 1 秒",
+        valueText = "${seekDuration} 秒",
+        onDecrease = { onSeekChange((seekDuration - 1).coerceAtLeast(5)) },
+        onIncrease = { onSeekChange((seekDuration + 1).coerceAtMost(30)) }
     )
     TvRowDivider()
-    TvActionRow(
+    TvStepperRow(
         title = "最大缓冲",
-        subtitle = "缓冲越大播放越流畅，但占用内存越多（50–300 秒）",
-        trailing = { TvStepIndicator("${bufferMaxDuration} 秒") },
-        onLeft = {
+        subtitle = "越大越流畅，占用内存也越多（50–300 秒）",
+        valueText = "${bufferMaxDuration} 秒",
+        onDecrease = {
             onBufferChange(bufferMinDuration, (bufferMaxDuration - 10).coerceAtLeast(50))
         },
-        onRight = {
+        onIncrease = {
             onBufferChange(bufferMinDuration, (bufferMaxDuration + 10).coerceAtMost(300))
         }
     )
     TvRowDivider()
-    TvActionRow(
+    TvStepperRow(
         title = "最小缓冲",
-        subtitle = "确保播放前有足够的缓存数据（20–150 秒）",
-        trailing = { TvStepIndicator("${bufferMinDuration} 秒") },
-        onLeft = {
+        subtitle = "保证播放前有足够缓存（20–150 秒）",
+        valueText = "${bufferMinDuration} 秒",
+        onDecrease = {
             onBufferChange((bufferMinDuration - 10).coerceAtLeast(20), bufferMaxDuration)
         },
-        onRight = {
+        onIncrease = {
             onBufferChange((bufferMinDuration + 10).coerceAtMost(150), bufferMaxDuration)
         }
     )
@@ -276,9 +276,7 @@ private fun AdBlockSection(
         title = "广告屏蔽",
         subtitle = if (enabled) "播放时过滤 m3u8 中的广告片段" else "关闭",
         trailing = { TvSwitchIndicator(enabled) },
-        onActivate = { onToggle(!enabled) },
-        onLeft = { onToggle(!enabled) },
-        onRight = { onToggle(!enabled) }
+        onActivate = { onToggle(!enabled) }
     )
 }
 
@@ -292,9 +290,7 @@ private fun ImageSection(
         title = "图片代理",
         subtitle = if (useProxy) "通过后端代理加载图片" else "直接从CDN加载图片",
         trailing = { TvSwitchIndicator(useProxy) },
-        onActivate = { onToggleProxy(!useProxy) },
-        onLeft = { onToggleProxy(!useProxy) },
-        onRight = { onToggleProxy(!useProxy) }
+        onActivate = { onToggleProxy(!useProxy) }
     )
     TvRowDivider()
     TvActionRow(
@@ -314,9 +310,7 @@ private fun DevSection(
         title = "强制TV模式",
         subtitle = if (forceTvMode) "强制使用TV布局（重启应用生效）" else "使用设备默认布局",
         trailing = { TvSwitchIndicator(forceTvMode) },
-        onActivate = { onToggle(!forceTvMode) },
-        onLeft = { onToggle(!forceTvMode) },
-        onRight = { onToggle(!forceTvMode) }
+        onActivate = { onToggle(!forceTvMode) }
     )
 }
 
@@ -395,8 +389,6 @@ private fun TvActionRow(
     subtitle: String? = null,
     focusRequester: FocusRequester? = null,
     onActivate: (() -> Unit)? = null,
-    onLeft: (() -> Unit)? = null,
-    onRight: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {}
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -408,14 +400,6 @@ private fun TvActionRow(
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(10.dp))
             .clickable { onActivate?.invoke() }
-            .onKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                when (event.key) {
-                    Key.DirectionLeft -> onLeft?.let { it(); true } ?: false
-                    Key.DirectionRight -> onRight?.let { it(); true } ?: false
-                    else -> false
-                }
-            }
             .background(
                 if (focused) ROW_FOCUS_BG else Color.Transparent,
                 RoundedCornerShape(10.dp)
@@ -428,26 +412,110 @@ private fun TvActionRow(
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Medium
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = subtitle,
-                    color = NasTVTextSecondary,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp
-                )
-            }
-        }
-        Spacer(modifier = Modifier.width(16.dp))
-        trailing()
+        SettingRowContent(title = title, subtitle = subtitle, trailing = trailing)
     }
+}
+
+/**
+ * 数值调整行：按 OK 进入「调整中」状态，此时左右键才改值；
+ * 未进入调整状态或按 OK 退出后，左右键交给焦点系统（可以回到左侧分类）。
+ */
+@Composable
+private fun TvStepperRow(
+    title: String,
+    subtitle: String,
+    valueText: String,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+
+    // 焦点离开（含用左右键回到分类栏）自动退出调整状态
+    LaunchedEffect(focused) { if (!focused) editing = false }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .onFocusChanged { focused = it.isFocused }
+            .clickable { editing = !editing }
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                if (!editing) return@onKeyEvent false
+                when (event.key) {
+                    Key.DirectionLeft -> {
+                        onDecrease()
+                        true
+                    }
+
+                    Key.DirectionRight -> {
+                        onIncrease()
+                        true
+                    }
+
+                    else -> false
+                }
+            }
+            .background(
+                when {
+                    editing -> NasTVPrimaryGold.copy(alpha = 0.12f)
+                    focused -> ROW_FOCUS_BG
+                    else -> Color.Transparent
+                },
+                RoundedCornerShape(10.dp)
+            )
+            .border(
+                2.dp,
+                when {
+                    editing -> NasTVPrimaryGold
+                    focused -> NasTVPrimaryGold.copy(alpha = 0.6f)
+                    else -> Color.Transparent
+                },
+                RoundedCornerShape(10.dp)
+            )
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SettingRowContent(
+            title = title,
+            subtitle = if (editing) "左右键调整，按 OK 完成" else "$subtitle · 按 OK 调整",
+            trailing = {
+                if (editing) {
+                    TvStepIndicator(valueText)
+                } else {
+                    Text(text = valueText, color = Color.White, fontSize = 16.sp)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.SettingRowContent(
+    title: String,
+    subtitle: String?,
+    trailing: @Composable () -> Unit
+) {
+    Column(modifier = Modifier.weight(1f)) {
+        Text(
+            text = title,
+            color = Color.White,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Medium
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = subtitle,
+                color = NasTVTextSecondary,
+                fontSize = 13.sp,
+                lineHeight = 18.sp
+            )
+        }
+    }
+    Spacer(modifier = Modifier.width(16.dp))
+    trailing()
 }
 
 /** 只读行（版本、服务器等），不参与焦点 */
