@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -271,6 +272,7 @@ private fun TvServerRow(
         modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onSelect)
             .background(
                 if (focused) Color(0xFF2A2A2A) else NasTVSurface,
@@ -312,6 +314,7 @@ private fun TvServerRow(
         Row(
             modifier = Modifier
                 .onFocusChanged { deleteFocused = it.isFocused }
+                .clip(RoundedCornerShape(8.dp))
                 .clickable(onClick = onDelete)
                 .border(
                     2.dp,

@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -131,6 +132,7 @@ private fun KeyboardKey(
             .height(size)
             .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(6.dp))
             .onFocusChanged { isFocused = it.isFocused }
+            .clip(RoundedCornerShape(6.dp))
             .clickable(onClick = onClick)
             .then(
                 if (isFocused) Modifier.border(2.dp, goldColor, RoundedCornerShape(6.dp))

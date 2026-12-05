@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -149,6 +150,7 @@ fun TvSearchContent(
                     fontSize = 14.sp,
                     modifier = Modifier
                         .onFocusChanged { sourceFocused = it.isFocused }
+                        .clip(RoundedCornerShape(6.dp))
                         .clickable { showSourceDialog = true }
                         .border(2.dp, if (sourceFocused) goldColor else Color.Transparent, RoundedCornerShape(6.dp))
                         .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
@@ -165,6 +167,7 @@ fun TvSearchContent(
                     fontSize = 14.sp,
                     modifier = Modifier
                         .onFocusChanged { apiFocused = it.isFocused }
+                        .clip(RoundedCornerShape(6.dp))
                         .clickable { showApiProviderDialog = true }
                         .border(2.dp, if (apiFocused) goldColor else Color.Transparent, RoundedCornerShape(6.dp))
                         .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
@@ -240,6 +243,7 @@ fun TvSearchContent(
                     Box(
                         modifier = Modifier
                             .onFocusChanged { clearFocused = it.isFocused }
+                            .clip(RoundedCornerShape(6.dp))
                             .clickable { viewModel.clearHistory(); showHistory = false }
                             .border(2.dp, if (clearFocused) NasTVPrimaryGold else Color.Transparent, RoundedCornerShape(6.dp))
                             .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -310,6 +314,7 @@ private fun WordChip(text: String, onClick: () -> Unit) {
         fontSize = 16.sp,
         modifier = Modifier
             .onFocusChanged { isFocused = it.isFocused }
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .border(2.dp, if (isFocused) NasTVPrimaryGold else Color.Transparent, RoundedCornerShape(8.dp))
             .background(Color(0xFF2A2A3A), RoundedCornerShape(8.dp))
@@ -326,6 +331,7 @@ private fun HistoryChip(text: String, onClick: () -> Unit) {
         fontSize = 16.sp,
         modifier = Modifier
             .onFocusChanged { isFocused = it.isFocused }
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .border(2.dp, if (isFocused) NasTVPrimaryGold else Color.Transparent, RoundedCornerShape(8.dp))
             .background(NasTVSurface, RoundedCornerShape(8.dp))

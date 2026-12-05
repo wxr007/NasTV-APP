@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -204,6 +205,7 @@ private fun TvFormFieldRow(
         modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { focused = it.isFocused }
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .background(FIELD_BACKGROUND, RoundedCornerShape(8.dp))
             .border(2.dp, borderColor, RoundedCornerShape(8.dp))
@@ -247,6 +249,7 @@ fun TvDialogButton(
     Box(
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
+            .clip(RoundedCornerShape(8.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .background(
                 if (primary && enabled) NasTVPrimaryGold.copy(alpha = 0.16f) else NasTVSurfaceLight,

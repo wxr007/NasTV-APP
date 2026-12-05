@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -76,6 +77,7 @@ fun TvSourceSelectDialog(
                     Box(
                         modifier = Modifier
                             .onFocusChanged { selectAllFocused = it.isFocused }
+                            .clip(RoundedCornerShape(6.dp))
                             .clickable { sources.forEach { checkedState[it.id] = true } }
                             .border(2.dp, if (selectAllFocused) NasTVPrimaryGold else Color.Transparent, RoundedCornerShape(6.dp))
                             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -86,6 +88,7 @@ fun TvSourceSelectDialog(
                     Box(
                         modifier = Modifier
                             .onFocusChanged { cancelAllFocused = it.isFocused }
+                            .clip(RoundedCornerShape(6.dp))
                             .clickable { sources.forEach { checkedState[it.id] = false } }
                             .border(2.dp, if (cancelAllFocused) NasTVPrimaryGold else Color.Transparent, RoundedCornerShape(6.dp))
                             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -120,6 +123,7 @@ fun TvSourceSelectDialog(
                                         )
                                     else Modifier
                                 )
+                                .clip(RoundedCornerShape(6.dp))
                                 .clickable {
                                     checkedState[source.id] = !isChecked
                                 }
@@ -161,7 +165,7 @@ fun TvSourceSelectDialog(
                 modifier = Modifier
                     .onFocusChanged { confirmFocused = it.isFocused }
                     .then(
-                        if (hasSelection) Modifier.clickable {
+                        if (hasSelection) Modifier.clip(RoundedCornerShape(6.dp)).clickable {
                             val selected = checkedState.filter { it.value }.keys
                             if (selected.isNotEmpty()) onConfirm(selected)
                         } else Modifier
@@ -180,6 +184,7 @@ fun TvSourceSelectDialog(
             Box(
                 modifier = Modifier
                     .onFocusChanged { cancelFocused = it.isFocused }
+                    .clip(RoundedCornerShape(6.dp))
                     .clickable { onDismiss() }
                     .border(2.dp, if (cancelFocused) NasTVPrimaryGold else Color.Transparent, RoundedCornerShape(6.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp)

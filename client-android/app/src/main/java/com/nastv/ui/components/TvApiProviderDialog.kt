@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -94,6 +95,7 @@ fun TvApiProviderDialog(
             Box(
                 modifier = Modifier
                     .onFocusChanged { confirmFocused = it.isFocused }
+                    .clip(RoundedCornerShape(6.dp))
                     .clickable { onConfirm(selected) }
                     .border(2.dp, if (confirmFocused) NasTVPrimaryGold else Color.Transparent, RoundedCornerShape(6.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -106,6 +108,7 @@ fun TvApiProviderDialog(
             Box(
                 modifier = Modifier
                     .onFocusChanged { cancelFocused = it.isFocused }
+                    .clip(RoundedCornerShape(6.dp))
                     .clickable { onDismiss() }
                     .border(2.dp, if (cancelFocused) NasTVPrimaryGold else Color.Transparent, RoundedCornerShape(6.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -130,6 +133,7 @@ private fun ProviderOption(
             .fillMaxWidth()
             .onFocusChanged { isFocused = it.isFocused }
             .border(2.dp, if (isFocused) NasTVPrimaryGold else Color.Transparent, RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(8.dp))
             .selectable(
                 selected = isSelected,
                 onClick = onClick,
