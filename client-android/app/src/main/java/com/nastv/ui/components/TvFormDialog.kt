@@ -51,7 +51,9 @@ data class TvFormField(
     /** 密码字段：输入过程中按 • 显示 */
     val isPassword: Boolean = false,
     /** 追加到屏幕键盘的自定义键，例如地址需要 ".", ":", "/" */
-    val extraKeys: List<String> = emptyList()
+    val extraKeys: List<String> = emptyList(),
+    /** 该字段激活时屏幕键盘的初始大小写；用户名这类通常小写的字段可传 false */
+    val startUppercase: Boolean = true
 )
 
 private val BORDER_IDLE = Color(0xFF3A3A3A)
@@ -177,7 +179,8 @@ fun TvFormDialog(
                                     values[index] = values[index].dropLast(1)
                                 }
                             },
-                            extraKeys = fields.getOrNull(activeIndex)?.extraKeys ?: emptyList()
+                            extraKeys = fields.getOrNull(activeIndex)?.extraKeys ?: emptyList(),
+                            startUppercase = fields.getOrNull(activeIndex)?.startUppercase ?: true
                         )
                     }
                 }

@@ -48,8 +48,14 @@ fun TvSearchKeyboard(
     modifier: Modifier = Modifier,
     keySize: Dp = 40.dp,
     /** 追加的自定义键，用于地址/密码等场景（如 ".", ":", "/", "-", "_"） */
-    extraKeys: List<String> = emptyList()
+    extraKeys: List<String> = emptyList(),
+    /** 字母键盘初始是否为大写；用户名等区分大小写的场景可传 false 默认小写 */
+    startUppercase: Boolean = true
 ) {
+    // 大小写模式：遥控器按「大写/小写」键切换，字母键的显示与输入字符同步变化。
+    // 以 startUppercase 为 key，切换输入字段时回到该字段的默认模式。
+    var uppercase by remember(startUppercase) { mutableStateOf(startUppercase) }
+
     val keys = remember(extraKeys) {
         listOf(
             "A", "B", "C", "D", "E", "F", "G",
@@ -76,11 +82,13 @@ fun TvSearchKeyboard(
                 .height(pitch * totalRows),
             userScrollEnabled = false
         ) {
-            // 字母/数字（+ 可选符号）键盘
+            // 字母/数字（+ 可选符号）键盘；字母按键跟随大小写模式
             items(items = keys) { key ->
+                val isLetter = key.length == 1 && key[0] in 'A'..'Z'
+                val char = if (isLetter && !uppercase) key.lowercase() else key
                 KeyboardKey(
-                    text = key,
-                    onClick = { onKeyPress(key) },
+                    text = char,
+                    onClick = { onKeyPress(char) },
                     size = keySize
                 )
             }
@@ -92,7 +100,19 @@ fun TvSearchKeyboard(
                 }
             }
 
-            // 底部功能键：清空（占3列）
+            // 底部功能键：大小写切换（占1列）
+            item(span = { GridItemSpan(1) }) {
+                KeyboardKey(
+                    text = if (uppercase) "大写" else "小写",
+                    onClick = { uppercase = !uppercase },
+                    size = keySize,
+                    isAction = true,
+                    isToggled = !uppercase,
+                    // 切换键允许方向键正常离开，避免焦点被锁死
+                    blockExit = false
+                )
+            }
+            // 清空（占3列）
             item(span = { GridItemSpan(3) }) {
                 KeyboardKey(
                     text = "清空",
@@ -119,7 +139,11 @@ private fun KeyboardKey(
     text: String,
     onClick: () -> Unit,
     size: Dp,
-    isAction: Boolean = false
+    isAction: Boolean = false,
+    /** 常亮高亮（如小写模式下的「小写」键） */
+    isToggled: Boolean = false,
+    /** 是否屏蔽方向键退出；功能键默认屏蔽，切换键可移出 */
+    blockExit: Boolean = isAction
 ) {
     val goldColor = NasTVPrimaryGold
     var isFocused by remember { mutableStateOf(false) }
@@ -135,11 +159,11 @@ private fun KeyboardKey(
             .clip(RoundedCornerShape(6.dp))
             .clickable(onClick = onClick)
             .then(
-                if (isFocused) Modifier.border(2.dp, goldColor, RoundedCornerShape(6.dp))
+                if (isFocused || isToggled) Modifier.border(2.dp, goldColor, RoundedCornerShape(6.dp))
                 else Modifier
             )
             .then(
-                if (isAction) Modifier.focusProperties {
+                if (blockExit) Modifier.focusProperties {
                     exit = { FocusRequester.Cancel }
                 } else Modifier
             )
@@ -154,10 +178,11 @@ private fun KeyboardKey(
     ) {
         androidx.compose.material3.Text(
             text = text,
-            color = Color.White,
+            color = if (isToggled) goldColor else Color.White,
             fontSize = if (isAction) 13.sp else 15.sp,
             fontWeight = if (isAction) FontWeight.Normal else FontWeight.Medium,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 1
         )
     }
 }

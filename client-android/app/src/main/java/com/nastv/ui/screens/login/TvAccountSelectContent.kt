@@ -219,7 +219,9 @@ fun TvAccountSelectContent(
                 TvFormField(
                     label = "用户名",
                     placeholder = "登录用户名",
-                    extraKeys = listOf("_", ".", "-")
+                    extraKeys = listOf("_", ".", "-"),
+                    // NAS 用户名通常小写，默认进小写模式；键盘上的「小写」键可切回大写
+                    startUppercase = false
                 ),
                 TvFormField(
                     label = "密码",
