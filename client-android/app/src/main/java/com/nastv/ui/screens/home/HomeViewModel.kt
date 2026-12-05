@@ -2,6 +2,7 @@ package com.nastv.ui.screens.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nastv.data.local.PreferencesRepository
 import com.nastv.data.model.Category
 import com.nastv.data.model.Video
 import com.nastv.data.model.VideoSource
@@ -9,15 +10,24 @@ import com.nastv.data.repository.Result
 import com.nastv.data.repository.SourceRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val sourceRepository: SourceRepository
+    private val sourceRepository: SourceRepository,
+    private val preferencesRepository: PreferencesRepository
 ) : ViewModel() {
+
+    /** 当前登录用户名，用于首页顶栏显示；未登录/已退出时为 null */
+    val username: StateFlow<String?> = preferencesRepository.usernameFlow
+        .map { it?.trim()?.takeIf { name -> name.isNotEmpty() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _sources = MutableStateFlow<List<VideoSource>>(emptyList())
     val sources: StateFlow<List<VideoSource>> = _sources.asStateFlow()
