@@ -45,9 +45,16 @@ class AccountRepository @Inject constructor(
         preferencesRepository.deleteAccount(accountId)
     }
 
-    suspend fun loginWithAccount(account: Account): Result<User> {
+    suspend fun loginWithAccount(account: Account): Result<User> =
+        loginWithCredentials(account, account.password)
+
+    /**
+     * 用用户手动输入的密码登录。
+     * 「启动时需要登录」开启时，账号行的点击会先要求输入密码，再走这里校验。
+     */
+    suspend fun loginWithCredentials(account: Account, password: String): Result<User> {
         return try {
-            val response = authApi.login(LoginRequest(account.username, account.password))
+            val response = authApi.login(LoginRequest(account.username, password))
             if (response.isSuccess && response.data != null) {
                 val user = response.data
                 preferencesRepository.saveAuthToken(user.token)

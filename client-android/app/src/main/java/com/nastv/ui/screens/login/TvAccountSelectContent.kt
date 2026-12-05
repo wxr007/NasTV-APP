@@ -66,12 +66,17 @@ fun TvAccountSelectContent(
     val loginState by viewModel.loginState.collectAsState()
     val server by viewModel.server.collectAsState()
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
+    val requireLoginOnStart by viewModel.requireLoginOnStart.collectAsState()
 
     var showAddDialog by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Account?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var pendingPasswordAccount by remember { mutableStateOf<Account?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
 
-    val busy = loginState is LoginState.Loading
+    val loadingState = loginState is LoginState.Loading
+    // 密码校验时由弹窗自己显示「处理中」，不再叠一层全屏遮罩
+    val busy = loadingState && pendingPasswordAccount == null
     val firstFocusRequester = remember { FocusRequester() }
     var focusRequested by remember { mutableStateOf(false) }
 
@@ -82,7 +87,14 @@ fun TvAccountSelectContent(
     LaunchedEffect(loginState) {
         when (val s = loginState) {
             is LoginState.Success -> onLoginSuccess()
-            is LoginState.Error -> errorMessage = s.message
+            is LoginState.Error -> {
+                if (pendingPasswordAccount != null) {
+                    passwordError = s.message
+                } else {
+                    errorMessage = s.message
+                }
+            }
+
             else -> {}
         }
     }
@@ -164,7 +176,14 @@ fun TvAccountSelectContent(
                     items(accounts, key = { it.id }) { account ->
                         TvAccountRow(
                             account = account,
-                            onSelect = { viewModel.loginWithAccount(account) },
+                            onSelect = {
+                                if (requireLoginOnStart) {
+                                    pendingPasswordAccount = account
+                                    passwordError = null
+                                } else {
+                                    viewModel.loginWithAccount(account)
+                                }
+                            },
                             onDelete = { pendingDelete = account },
                             modifier = if (accounts.firstOrNull()?.id == account.id) {
                                 Modifier.focusRequester(firstFocusRequester)
@@ -233,6 +252,36 @@ fun TvAccountSelectContent(
                 pendingDelete = null
             },
             onDismiss = { pendingDelete = null }
+        )
+    }
+
+    pendingPasswordAccount?.let { account ->
+        TvFormDialog(
+            title = "输入密码",
+            fields = listOf(
+                TvFormField(
+                    label = "用户 ${account.username}",
+                    placeholder = "请输入登录密码",
+                    isPassword = true,
+                    extraKeys = listOf("_", "-", ".", "!", "@", "#")
+                )
+            ),
+            confirmText = "登录",
+            statusText = passwordError,
+            busy = loadingState,
+            onDismiss = {
+                if (!loadingState) {
+                    pendingPasswordAccount = null
+                    passwordError = null
+                }
+            },
+            onConfirm = { values ->
+                val password = values.getOrNull(0).orEmpty()
+                if (password.isNotBlank()) {
+                    passwordError = null
+                    viewModel.loginWithPassword(account, password)
+                }
+            }
         )
     }
 

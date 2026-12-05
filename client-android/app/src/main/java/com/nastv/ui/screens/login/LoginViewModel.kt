@@ -41,6 +41,16 @@ class LoginViewModel @Inject constructor(
     val server: StateFlow<Server?> = _server.asStateFlow()
 
     private val _serverId = MutableStateFlow<String?>(null)
+
+    /** 是否开启了「启动时需要登录」：开启时点账号需要先输入密码 */
+    private val _requireLoginOnStart = MutableStateFlow(false)
+    val requireLoginOnStart: StateFlow<Boolean> = _requireLoginOnStart.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            _requireLoginOnStart.value = preferencesRepository.requireLoginOnStartFlow.first()
+        }
+    }
     
     val accounts: Flow<List<Account>> = _serverId.flatMapLatest { serverId ->
         Log.d("LoginViewModel", "flatMapLatest triggered with serverId=$serverId")
@@ -84,6 +94,34 @@ class LoginViewModel @Inject constructor(
                         result.exception.message ?: "Login failed"
                     )
                 }
+                else -> {}
+            }
+        }
+    }
+
+    /** 用输入的密码登录指定账号 */
+    fun loginWithPassword(account: Account, password: String) {
+        viewModelScope.launch {
+            _loginState.value = LoginState.Loading
+
+            val serverData = _server.value ?: serverRepository.getServerById(account.serverId)
+            if (serverData != null) {
+                _server.value = serverData
+                preferencesRepository.saveServerUrl(serverData.url)
+                ImageUrlHelper.setBaseUrl(serverData.url)
+            }
+
+            when (val result = accountRepository.loginWithCredentials(account, password)) {
+                is Result.Success -> {
+                    _loginState.value = LoginState.Success
+                }
+
+                is Result.Error -> {
+                    _loginState.value = LoginState.Error(
+                        result.exception.message ?: "密码错误，请重试"
+                    )
+                }
+
                 else -> {}
             }
         }

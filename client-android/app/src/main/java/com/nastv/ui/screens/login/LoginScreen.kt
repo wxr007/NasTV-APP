@@ -53,9 +53,13 @@ fun LoginScreen(
         return
     }
 
+    val requireLoginOnStart by viewModel.requireLoginOnStart.collectAsState()
+
     var showAddAccountDialog by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var pendingPasswordAccount by remember { mutableStateOf<Account?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
     
     Log.d("LoginScreen", "LoginScreen recomposed, serverId=$serverId, server=$server, accountsSize=${accounts.size}")
     
@@ -74,7 +78,12 @@ fun LoginScreen(
             is LoginState.Success -> onLoginSuccess()
             is LoginState.Error -> {
                 isLoading = false
-                errorMessage = (loginState as LoginState.Error).message
+                val message = (loginState as LoginState.Error).message
+                if (pendingPasswordAccount != null) {
+                    passwordError = message
+                } else {
+                    errorMessage = message
+                }
             }
             is LoginState.Loading -> {
                 isLoading = true
@@ -198,14 +207,21 @@ fun LoginScreen(
                         items(accounts) { account ->
                             AccountCard(
                                 account = account,
-                                onClick = { viewModel.loginWithAccount(account) },
+                                onClick = {
+                                    if (requireLoginOnStart) {
+                                        pendingPasswordAccount = account
+                                        passwordError = null
+                                    } else {
+                                        viewModel.loginWithAccount(account)
+                                    }
+                                },
                                 onDelete = { viewModel.removeAccount(account.id) }
                             )
                         }
                     }
                 }
                 
-                if (isLoading) {
+                if (isLoading && pendingPasswordAccount == null) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -249,6 +265,73 @@ fun LoginScreen(
         }
     }
     
+    pendingPasswordAccount?.let { account ->
+        var password by remember(account.id) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = {
+                if (!isLoading) {
+                    pendingPasswordAccount = null
+                    passwordError = null
+                }
+            },
+            title = { Text("输入密码") },
+            text = {
+                Column {
+                    Text(
+                        text = "用户：${account.username}",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("密码") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        )
+                    )
+                    passwordError?.let {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        passwordError = null
+                        viewModel.loginWithPassword(account, password)
+                    },
+                    enabled = password.isNotBlank() && !isLoading,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("登录")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = {
+                        pendingPasswordAccount = null
+                        passwordError = null
+                    },
+                    enabled = !isLoading,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("取消")
+                }
+            }
+        )
+    }
+
     if (showAddAccountDialog) {
         AddAccountDialog(
             onDismiss = { showAddAccountDialog = false },
