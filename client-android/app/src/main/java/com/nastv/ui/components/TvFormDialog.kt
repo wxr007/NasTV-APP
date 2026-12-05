@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -94,8 +93,7 @@ fun TvFormDialog(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth(0.86f)
-                    .widthIn(max = 900.dp)
-                    .wrapContentWidth(),
+                    .widthIn(max = 900.dp),
                 shape = RoundedCornerShape(16.dp),
                 color = NasTVSurface,
                 tonalElevation = 8.dp

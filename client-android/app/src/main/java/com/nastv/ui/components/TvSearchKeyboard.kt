@@ -7,7 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -35,6 +35,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nastv.ui.theme.NasTVPrimaryGold
 
+/** 键盘固定 7 列，每键四周留 [KEY_PADDING] 间距 */
+private const val KEY_COLUMNS = 7
+private val KEY_PADDING = 3.dp
+
 @Composable
 fun TvSearchKeyboard(
     onKeyPress: (String) -> Unit,
@@ -55,10 +59,20 @@ fun TvSearchKeyboard(
         ) + extraKeys
     }
 
+    // 固定 7 列 + 每键 (keySize + 6dp) 的尺寸：Row 布局里不会再抢走全部宽度，
+    // 高度也按行数算死，避免 LazyVerticalGrid 撑满父容器留下大片空白
+    val columns = KEY_COLUMNS
+    val pitch = keySize + KEY_PADDING * 2
+    val keyRows = (keys.size + columns - 1) / columns
+    val filler = (columns - keys.size % columns) % columns
+    val totalRows = keyRows + 1
+
     Column(modifier = modifier) {
         LazyVerticalGrid(
-            columns = GridCells.Fixed(7),
-            modifier = Modifier.fillMaxWidth(),
+            columns = GridCells.Fixed(columns),
+            modifier = Modifier
+                .width(pitch * columns)
+                .height(pitch * totalRows),
             userScrollEnabled = false
         ) {
             // 字母/数字（+ 可选符号）键盘
@@ -68,6 +82,13 @@ fun TvSearchKeyboard(
                     onClick = { onKeyPress(key) },
                     size = keySize
                 )
+            }
+
+            // 占位：把最后一行补满，让「清空/删除」始终从新的一行开始
+            if (filler > 0) {
+                item(span = { GridItemSpan(filler) }) {
+                    Spacer(modifier = Modifier.height(1.dp))
+                }
             }
 
             // 底部功能键：清空（占3列）
@@ -105,7 +126,7 @@ private fun KeyboardKey(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .padding(3.dp)
+            .padding(KEY_PADDING)
             .width(size)
             .height(size)
             .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(6.dp))
