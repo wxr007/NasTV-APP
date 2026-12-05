@@ -826,6 +826,19 @@ fun TvPlayContent(
                         }
                     }
 
+                    // 进入播放页（或切换线路）时，把选集网格滚动到历史播放的那一集
+                    var episodeAutoLocated by remember(detail.id, selectedLine) { mutableStateOf(false) }
+                    LaunchedEffect(currentEpisodeName, selectedLine, sortedEpisodes.size) {
+                        if (!episodeAutoLocated && !currentEpisodeName.isNullOrBlank() && sortedEpisodes.isNotEmpty()) {
+                            val idx = sortedEpisodes.indexOfFirst { it.name == currentEpisodeName }
+                            if (idx >= 0) {
+                                val targetPx = with(density) { ((idx / episodeCols) * 56).dp.roundToPx() }
+                                episodeScrollState.scrollTo(targetPx)
+                                episodeAutoLocated = true
+                            }
+                        }
+                    }
+
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,

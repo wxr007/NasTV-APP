@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,6 +78,21 @@ fun PhonePlayContent(
     var episodesExpanded by remember { mutableStateOf(false) }
     var sortAscending by remember { mutableStateOf(true) }
     var detailExpanded by remember { mutableStateOf(false) }
+
+    // 选集网格状态：进入播放页（或切换线路）时定位到历史播放的那一集
+    val episodeGridState = rememberLazyGridState()
+    var episodeAutoLocated by remember(detail.id, selectedLine) { mutableStateOf(false) }
+    val currentLineEpisodes = detail.episodes.getOrNull(selectedLine) ?: emptyList()
+    val currentSortedEpisodes = if (sortAscending) currentLineEpisodes else currentLineEpisodes.reversed()
+    LaunchedEffect(currentEpisodeName, selectedLine, currentSortedEpisodes.size) {
+        if (!episodeAutoLocated && !currentEpisodeName.isNullOrBlank() && currentSortedEpisodes.isNotEmpty()) {
+            val idx = currentSortedEpisodes.indexOfFirst { it.name == currentEpisodeName }
+            if (idx >= 0) {
+                episodeGridState.scrollToItem(idx)
+                episodeAutoLocated = true
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -409,6 +425,7 @@ fun PhonePlayContent(
                 if (sortedEpisodes.isNotEmpty()) {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(4),
+                        state = episodeGridState,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier

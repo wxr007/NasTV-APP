@@ -141,11 +141,11 @@ class PlayViewModel @Inject constructor(
 
             // First, check if there's play progress to restore
             val progressResult = userDataRepository.getPlayProgress(sourceId, videoId)
-            val savedProgress: Float? = if (progressResult is Result.Success) {
-                progressResult.data.progress
-            } else null
-            val savedLine = if (progressResult is Result.Success) progressResult.data.activeSource ?: 0 else 0
-            val savedEpisodeIndex = if (progressResult is Result.Success) progressResult.data.activeEpisodeIndex ?: 0 else 0
+            val progressData = if (progressResult is Result.Success) progressResult.data else null
+            val savedProgress: Float? = progressData?.progress
+            val savedLine = progressData?.activeSource ?: 0
+            val savedEpisodeIndex = progressData?.activeEpisodeIndex
+            val savedEpisodeName = progressData?.episode
 
             when (val result = playRepository.getVideoDetail(sourceId, videoId)) {
                 is Result.Success -> {
@@ -162,10 +162,21 @@ class PlayViewModel @Inject constructor(
                         val lineEpisodes = episodes[restoredLine]
                         if (lineEpisodes.isNotEmpty()) {
                             // Restore episode selection from history
-                            val restoredEpisodeIndex = savedEpisodeIndex.coerceIn(0, lineEpisodes.size - 1)
+                            // 优先用记录的索引；索引缺失或失效（剧集列表变化）时用剧集名兜底匹配
+                            val restoredEpisodeIndex = resolveRestoredEpisodeIndex(
+                                episodes = lineEpisodes,
+                                savedIndex = savedEpisodeIndex,
+                                savedName = savedEpisodeName
+                            )
                             val restoredEpisode = lineEpisodes[restoredEpisodeIndex]
                             _currentEpisodeUrl.value = restoredEpisode.url
                             _currentEpisodeName.value = restoredEpisode.name
+                            // 播放进度只在“进度属于当前恢复的这一集”时才恢复，避免跳错位置
+                            if (savedProgress != null && savedProgress > 0f &&
+                                (savedEpisodeName.isNullOrBlank() || savedEpisodeName == restoredEpisode.name)
+                            ) {
+                                _restorePosition.value = (savedProgress * 1000).toLong() // Convert seconds to ms
+                            }
                             // 异步加载缓存状态后尝试缓存播放
                             loadCacheStatus(sourceId, videoId, onReady = {
                                 playEpisode(restoredEpisode)
@@ -177,11 +188,6 @@ class PlayViewModel @Inject constructor(
                         loadCacheStatus(sourceId, videoId)
                     }
 
-                    // Save the progress position to restore after player is ready
-                    if (savedProgress != null && savedProgress > 0) {
-                        _restorePosition.value = (savedProgress * 1000).toLong() // Convert seconds to ms
-                    }
-
                     checkFavoriteStatus(sourceId, videoId)
                 }
                 is Result.Error -> {
@@ -191,6 +197,28 @@ class PlayViewModel @Inject constructor(
                 else -> {}
             }
         }
+    }
+
+    /**
+     * 计算进入播放页时要恢复的剧集下标：
+     * 1. 历史记录的索引有效且（有剧集名时）与名称一致 → 用索引
+     * 2. 否则按剧集名在当前线路中匹配 → 用匹配到的下标记
+     * 3. 都找不到 → 第一集
+     */
+    private fun resolveRestoredEpisodeIndex(
+        episodes: List<Episode>,
+        savedIndex: Int?,
+        savedName: String?
+    ): Int {
+        if (savedIndex != null && savedIndex in episodes.indices) {
+            val nameMatches = savedName.isNullOrBlank() || episodes[savedIndex].name == savedName
+            if (nameMatches) return savedIndex
+        }
+        if (!savedName.isNullOrBlank()) {
+            val byName = episodes.indexOfFirst { it.name == savedName }
+            if (byName >= 0) return byName
+        }
+        return 0
     }
 
     private fun checkFavoriteStatus(sourceId: String, videoId: String) {
