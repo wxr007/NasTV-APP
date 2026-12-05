@@ -114,6 +114,8 @@ fun TvPlayContent(
     val maximizedFocusRequester = remember { FocusRequester() }
     val playerFocusRequester = remember { FocusRequester() }
     val episodeRangeFocusRequester = remember { FocusRequester() }
+    // 剧集按钮的焦点请求器（按剧集名索引），供播放器上按返回键时聚焦当前播放集
+    val episodeFocusRequesters = remember(selectedLine) { mutableMapOf<String, FocusRequester>() }
     val descFocusRequester = remember { FocusRequester() }
     val settingsFocusRequester = remember { FocusRequester() }
     val settingsFirstFocusRequester = remember { FocusRequester() }
@@ -486,6 +488,16 @@ fun TvPlayContent(
                             .background(Color.Black)
                             .border(3.dp, playerBorderColor, RoundedCornerShape(4.dp))
                             .focusRequester(playerFocusRequester)
+                            // 播放器上按返回键：不退出页面，焦点回到当前播放的那一集
+                            .onPreviewKeyEvent { event ->
+                                if (event.type == KeyEventType.KeyDown && event.key == Key.Back) {
+                                    val target = currentEpisodeName?.let { episodeFocusRequesters[it] }
+                                    if (target != null) {
+                                        runCatching { target.requestFocus() }
+                                        true
+                                    } else false
+                                } else false
+                            }
                             .tvFocusable()
                             .onFocusChanged { isPlayerFocused = it.isFocused }
                             .clip(RoundedCornerShape(4.dp))
@@ -941,11 +953,15 @@ fun TvPlayContent(
                                             var isFocused by remember { mutableStateOf(false) }
                                             val epBorderColor = if (isFocused) Color(0xFFFFD700) else Color(0xFF666666)
                                             val epBgColor = if (isCurrentEpisode) Color(0xFF4CAF50) else Color(0xFF333333)
+                                            // 登记本集按钮的焦点请求器，播放器按返回键时可定位到这里
+                                            val epFocusRequester = remember(episode.url) { FocusRequester() }
+                                            SideEffect { episodeFocusRequesters[episode.name] = epFocusRequester }
 
                                             Box(
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .height(48.dp)
+                                                    .focusRequester(epFocusRequester)
                                                     .tvFocusable()
                                                     .onFocusChanged { 
                                                         isFocused = it.isFocused
