@@ -46,6 +46,16 @@ fun SettingsScreen(
     onLogout: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
+    // TV 端使用独立的两栏设置页（左分类 + 右分组），手机端布局保持原样
+    if (LocalIsTv.current) {
+        TvSettingsContent(
+            viewModel = viewModel,
+            onNavigateBack = onNavigateBack,
+            onLogout = onLogout
+        )
+        return
+    }
+
     val isTv = LocalIsTv.current
     val useImageProxy by viewModel.useImageProxy.collectAsState()
     val seekDuration by viewModel.seekDuration.collectAsState()
