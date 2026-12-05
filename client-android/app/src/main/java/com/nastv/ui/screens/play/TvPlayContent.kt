@@ -952,7 +952,14 @@ fun TvPlayContent(
                                                         isEpisodeFocused = it.isFocused
                                                     }
                                                     .clip(RoundedCornerShape(8.dp))
-                                                    .clickable { onPlayEpisode(episode) }
+                                                    .clickable {
+                                                        // 在当前选中的这一集上再点一次：不再重复加载，直接把焦点还给播放器
+                                                        if (episode.name == currentEpisodeName) {
+                                                            runCatching { playerFocusRequester.requestFocus() }
+                                                        } else {
+                                                            onPlayEpisode(episode)
+                                                        }
+                                                    }
                                                     .background(epBgColor, RoundedCornerShape(8.dp))
                                                     .border(2.dp, epBorderColor, RoundedCornerShape(8.dp))
                                             ) {
