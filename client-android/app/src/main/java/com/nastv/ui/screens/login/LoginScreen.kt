@@ -41,7 +41,18 @@ fun LoginScreen(
     val server by viewModel.server.collectAsState()
     val accounts by viewModel.accounts.collectAsState(initial = emptyList())
     val isTv = LocalIsTv.current
-    
+
+    // TV 端走遥控器友好的独立布局（focus 框、屏幕键盘、删除确认）
+    if (isTv) {
+        TvAccountSelectContent(
+            viewModel = viewModel,
+            serverId = serverId,
+            onLoginSuccess = onLoginSuccess,
+            onBack = onBack
+        )
+        return
+    }
+
     var showAddAccountDialog by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }

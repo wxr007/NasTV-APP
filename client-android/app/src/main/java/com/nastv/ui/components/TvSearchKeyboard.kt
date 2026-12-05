@@ -41,16 +41,18 @@ fun TvSearchKeyboard(
     onClear: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
-    keySize: Dp = 40.dp
+    keySize: Dp = 40.dp,
+    /** 追加的自定义键，用于地址/密码等场景（如 ".", ":", "/", "-", "_"） */
+    extraKeys: List<String> = emptyList()
 ) {
-    val keys = remember {
+    val keys = remember(extraKeys) {
         listOf(
             "A", "B", "C", "D", "E", "F", "G",
             "H", "I", "J", "K", "L", "M", "N",
             "O", "P", "Q", "R", "S", "T", "U",
             "V", "W", "X", "Y", "Z", "0", "1",
             "2", "3", "4", "5", "6", "7", "8", "9"
-        )
+        ) + extraKeys
     }
 
     Column(modifier = modifier) {
@@ -59,7 +61,7 @@ fun TvSearchKeyboard(
             modifier = Modifier.fillMaxWidth(),
             userScrollEnabled = false
         ) {
-            // 字母/数字键盘：36键
+            // 字母/数字（+ 可选符号）键盘
             items(items = keys) { key ->
                 KeyboardKey(
                     text = key,

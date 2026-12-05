@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.nastv.data.model.Server
+import com.nastv.ui.theme.LocalIsTv
 import com.nastv.ui.theme.NasTVSurface
 import com.nastv.ui.theme.NasTVSurfaceLight
 import com.nastv.ui.theme.NasTVTextSecondary
@@ -35,7 +36,13 @@ fun ServerSelectScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val servers by viewModel.servers.collectAsState(initial = emptyList())
-    
+
+    // TV 端走遥控器友好的独立布局（focus 框、屏幕键盘、删除确认）
+    if (LocalIsTv.current) {
+        TvServerSelectContent(viewModel = viewModel, onServerSelected = onServerSelected)
+        return
+    }
+
     var showAddDialog by remember { mutableStateOf(false) }
     
     // 处理系统返回键 - 只在对话框打开时拦截
