@@ -81,6 +81,7 @@ fun PlayScreen(
     val restorePosition by viewModel.restorePosition.collectAsState()
     val seekDuration by viewModel.seekDuration.collectAsState()
     val cachedEpisodeIndices by viewModel.cachedEpisodeIndices.collectAsState()
+    val cacheStates by viewModel.cacheStates.collectAsState()
     val bufferMaxDuration by viewModel.bufferMaxDuration.collectAsState()
     val bufferMinDuration by viewModel.bufferMinDuration.collectAsState()
     val sourceName by viewModel.sourceName.collectAsState()
@@ -714,12 +715,14 @@ fun PlayScreen(
                             currentEpisodeName = currentEpisodeName,
                             isFavorite = isFavorite,
                             cachedEpisodeIndices = cachedEpisodeIndices,
+                            cacheStates = cacheStates,
                             isBuffering = isBuffering,
                             downloadSpeed = downloadSpeed,
                             bufferMaxDuration = bufferMaxDuration,
                             bufferMinDuration = bufferMinDuration,
                             sourceName = sourceName,
                             onToggleFavorite = { viewModel.toggleFavorite() },
+                            onCacheEpisode = { viewModel.startServerCache(it) },
                             onSelectLine = { viewModel.selectLine(it) },
                             onPlayEpisode = { episode ->
                                 switchingEpisode = true
@@ -763,11 +766,13 @@ fun PlayScreen(
                             currentEpisodeName = currentEpisodeName,
                             isFavorite = isFavorite,
                             cachedEpisodeIndices = cachedEpisodeIndices,
+                            cacheStates = cacheStates,
                             isBuffering = isBuffering,
                             downloadSpeed = downloadSpeed,
                             speedBoost = speedBoost,
                             sourceName = sourceName,
                             onToggleFavorite = { viewModel.toggleFavorite() },
+                            onCacheEpisode = { viewModel.startServerCache(it) },
                             onSelectLine = { viewModel.selectLine(it) },
                             onPlayEpisode = { episode ->
                                 switchingEpisode = true

@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Favorite
@@ -61,6 +63,7 @@ fun PhonePlayContent(
     currentEpisodeName: String?,
     isFavorite: Boolean,
     cachedEpisodeIndices: Set<Int>,
+    cacheStates: Map<Int, EpisodeCacheState> = emptyMap(),
     isBuffering: Boolean,
     downloadSpeed: Long,
     speedBoost: Float,
@@ -68,6 +71,7 @@ fun PhonePlayContent(
     onToggleFavorite: () -> Unit,
     onSelectLine: (Int) -> Unit,
     onPlayEpisode: (com.nastv.data.model.Episode) -> Unit,
+    onCacheEpisode: (com.nastv.data.model.Episode) -> Unit = {},
     onToggleFullscreen: () -> Unit,
     onSeekFinished: (Long) -> Unit,
     onSeekChange: (Float) -> Unit,
@@ -302,6 +306,37 @@ fun PhonePlayContent(
                                 tint = if (isFavorite) Color(0xFFFF4081) else MaterialTheme.colorScheme.onSurface
                             )
                         }
+
+                        // 缓存到服务器（服务端下载当前集）
+                        val currentEpIndex = currentLineEpisodes.indexOfFirst { it.name == currentEpisodeName }
+                        val curCacheState = cacheStates[currentEpIndex]
+                        val cacheDone = curCacheState?.isCompleted == true
+                        val cacheBusy = curCacheState?.isCaching == true
+                        IconButton(
+                            onClick = {
+                                currentLineEpisodes.getOrNull(currentEpIndex)?.let { onCacheEpisode(it) }
+                            },
+                            enabled = currentEpIndex >= 0 && !cacheDone && !cacheBusy
+                        ) {
+                            if (cacheBusy) {
+                                CircularProgressIndicator(
+                                    progress = { (curCacheState?.progress ?: 0) / 100f },
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = if (cacheDone) Icons.Default.CloudDone else Icons.Default.CloudDownload,
+                                    contentDescription = "缓存到服务器",
+                                    tint = when {
+                                        cacheDone -> Color(0xFF4CAF50)
+                                        curCacheState?.isFailed == true -> Color(0xFFFF7043)
+                                        else -> MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                            }
+                        }
                     }
 
                     // Meta info row
@@ -335,6 +370,21 @@ fun PhonePlayContent(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.clickable { detailExpanded = !detailExpanded }
+                        )
+                    }
+
+                    // 服务端缓存进度 / 失败提示
+                    val activeCacheState = cacheStates[currentLineEpisodes.indexOfFirst { it.name == currentEpisodeName }]
+                    if (activeCacheState?.isCaching == true || activeCacheState?.isFailed == true) {
+                        Text(
+                            text = if (activeCacheState.isCaching) {
+                                "正在缓存到服务器 ${activeCacheState.progress}%"
+                            } else {
+                                "缓存失败，点右上角下载图标重试"
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (activeCacheState.isCaching) MaterialTheme.colorScheme.primary else Color(0xFFFF7043),
+                            modifier = Modifier.padding(bottom = 8.dp)
                         )
                     }
 
@@ -488,6 +538,19 @@ fun PhonePlayContent(
                                                 shape = CircleShape
                                             )
                                     )
+                                } else {
+                                    val epCacheState = cacheStates[originalIndex]
+                                    if (epCacheState?.isCaching == true) {
+                                        Text(
+                                            text = "${epCacheState.progress}%",
+                                            color = Color(0xFFFFD700),
+                                            fontSize = 9.sp,
+                                            maxLines = 1,
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                        )
+                                    }
                                 }
                             }
                         }

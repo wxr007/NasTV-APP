@@ -3,6 +3,7 @@ package com.nastv.ui.screens.play
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nastv.data.local.PreferencesRepository
+import com.nastv.data.model.CacheStatusResponse
 import com.nastv.data.model.Episode
 import com.nastv.data.model.VideoDetail
 import com.nastv.data.repository.PlayRepository
@@ -10,12 +11,29 @@ import com.nastv.data.repository.Result
 import com.nastv.data.repository.SourceRepository
 import com.nastv.data.repository.UserDataRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/**
+ * 单集缓存状态（服务端下载）。
+ * state 取值与服务端一致：idle / caching / completed / failed
+ */
+data class EpisodeCacheState(
+    val state: String,
+    val progress: Int = 0,
+    val error: String? = null
+) {
+    val isCompleted: Boolean get() = state == "completed"
+    val isCaching: Boolean get() = state == "caching"
+    val isFailed: Boolean get() = state == "failed"
+}
 
 @HiltViewModel
 class PlayViewModel @Inject constructor(
@@ -66,6 +84,12 @@ class PlayViewModel @Inject constructor(
 
     private val _cachedEpisodeIndices = MutableStateFlow<Set<Int>>(emptySet())
     val cachedEpisodeIndices: StateFlow<Set<Int>> = _cachedEpisodeIndices.asStateFlow()
+
+    /** 每集缓存状态（含缓存中进度、失败原因），key = 剧集在当前线路中的下标 */
+    private val _cacheStates = MutableStateFlow<Map<Int, EpisodeCacheState>>(emptyMap())
+    val cacheStates: StateFlow<Map<Int, EpisodeCacheState>> = _cacheStates.asStateFlow()
+
+    private var cachePollJob: Job? = null
 
     private val _sourceName = MutableStateFlow<String?>(null)
     val sourceName: StateFlow<String?> = _sourceName.asStateFlow()
@@ -235,13 +259,84 @@ class PlayViewModel @Inject constructor(
         viewModelScope.launch {
             val result = playRepository.getCacheStatus(sourceId, videoId)
             if (result is Result.Success) {
-                val cachedIndices = result.data.episodes
-                    .filter { it.value.state == "completed" }
-                    .mapNotNull { it.key.toIntOrNull() }
-                    .toSet()
-                _cachedEpisodeIndices.value = cachedIndices
+                applyCacheStatus(result.data)
+                // 有正在缓存的任务（可能是 App 启动前就开始的）→ 继续轮询进度
+                if (_cacheStates.value.values.any { it.isCaching }) {
+                    startCachePolling(sourceId, videoId)
+                }
             }
             onReady?.invoke()
+        }
+    }
+
+    /**
+     * 把服务端返回的缓存状态写入本地状态（用于选集角标与缓存按钮）
+     */
+    private fun applyCacheStatus(response: CacheStatusResponse) {
+        val states = HashMap<Int, EpisodeCacheState>()
+        response.episodes.forEach { (key, status) ->
+            val index = key.toIntOrNull() ?: return@forEach
+            if (status.state == "idle") return@forEach
+            states[index] = EpisodeCacheState(
+                state = status.state,
+                progress = status.progress,
+                error = status.error
+            )
+        }
+        _cacheStates.value = states
+        _cachedEpisodeIndices.value = states.filterValues { it.isCompleted }.keys
+    }
+
+    /**
+     * 服务端下载：请求服务端自己抓取该集的分片。
+     * 服务端后台执行，这里只负责发起 + 轮询进度。
+     */
+    fun startServerCache(episode: Episode) {
+        val detail = _videoDetail.value ?: return
+        val episodes = detail.episodes.getOrNull(_selectedLine.value) ?: return
+        val episodeIndex = episodes.indexOfFirst { it.url == episode.url }
+        if (episodeIndex < 0) return
+
+        val current = _cacheStates.value[episodeIndex]
+        if (current?.isCompleted == true || current?.isCaching == true) return
+
+        // 先乐观置为缓存中，避免重复点击
+        _cacheStates.value = _cacheStates.value + (episodeIndex to EpisodeCacheState("caching", 0))
+
+        viewModelScope.launch {
+            val result = playRepository.startServerCache(
+                sourceId = detail.sourceId,
+                videoId = detail.id,
+                episodeIndex = episodeIndex,
+                url = episode.url,
+                title = detail.name,
+                episodeUrl = episode.url,
+                picUrl = detail.pic
+            )
+            if (result is Result.Error) {
+                _cacheStates.value = _cacheStates.value + (
+                    episodeIndex to EpisodeCacheState("failed", 0, result.exception.message)
+                    )
+                return@launch
+            }
+            startCachePolling(detail.sourceId, detail.id)
+        }
+    }
+
+    /**
+     * 轮询缓存进度，直到没有任何「缓存中」的任务
+     */
+    private fun startCachePolling(sourceId: String, videoId: String) {
+        if (cachePollJob?.isActive == true) return
+        cachePollJob = viewModelScope.launch {
+            while (isActive) {
+                delay(2000)
+                val result = playRepository.getCacheStatus(sourceId, videoId)
+                if (result is Result.Success) {
+                    applyCacheStatus(result.data)
+                    if (_cacheStates.value.values.none { it.isCaching }) break
+                }
+            }
         }
     }
 

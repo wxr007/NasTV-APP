@@ -1,6 +1,7 @@
 package com.nastv.data.repository
 
 import com.nastv.data.api.PlayApi
+import com.nastv.data.api.StartServerCacheRequest
 import com.nastv.data.model.CacheStatusResponse
 import com.nastv.data.model.VideoDetail
 import javax.inject.Inject
@@ -40,6 +41,39 @@ class PlayRepository @Inject constructor(
                 response.data
             } else {
                 throw ApiException(response.message ?: "Failed to get cache status")
+            }
+        }
+    }
+
+    /**
+     * 服务端下载：请求服务端自行抓取并缓存某一集。
+     * 服务端在后台下载，进度需要用 [getCacheStatus] 轮询。
+     */
+    suspend fun startServerCache(
+        sourceId: String,
+        videoId: String,
+        episodeIndex: Int,
+        url: String,
+        title: String? = null,
+        episodeUrl: String? = null,
+        picUrl: String? = null
+    ): Result<Unit> {
+        return safeApiCall {
+            val response = playApi.startServerCache(
+                StartServerCacheRequest(
+                    sourceId = sourceId,
+                    videoId = videoId,
+                    episodeIndex = episodeIndex,
+                    url = url,
+                    title = title,
+                    episodeUrl = episodeUrl ?: url,
+                    picUrl = picUrl
+                )
+            )
+            if (response.isSuccess) {
+                Unit
+            } else {
+                throw ApiException(response.message ?: "Failed to start server cache")
             }
         }
     }

@@ -14,6 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FastForward
@@ -78,6 +80,7 @@ fun TvPlayContent(
     currentEpisodeName: String?,
     isFavorite: Boolean,
     cachedEpisodeIndices: Set<Int>,
+    cacheStates: Map<Int, EpisodeCacheState> = emptyMap(),
     isBuffering: Boolean,
     downloadSpeed: Long,
     bufferMaxDuration: Int,
@@ -86,6 +89,7 @@ fun TvPlayContent(
     onToggleFavorite: () -> Unit,
     onSelectLine: (Int) -> Unit,
     onPlayEpisode: (com.nastv.data.model.Episode) -> Unit,
+    onCacheEpisode: (com.nastv.data.model.Episode) -> Unit = {},
     onToggleFullscreen: () -> Unit,
     onSeekFinished: (Long) -> Unit,
     onSeekChange: (Float) -> Unit,
@@ -763,6 +767,64 @@ fun TvPlayContent(
                                 }
                             }
 
+                            // 缓存按钮（服务端下载当前集）
+                            val lineEpisodes = detail.episodes.getOrNull(selectedLine) ?: emptyList()
+                            val currentEpIndex = lineEpisodes.indexOfFirst { it.name == currentEpisodeName }
+                            val curCacheState = cacheStates[currentEpIndex]
+                            val cacheDone = curCacheState?.isCompleted == true
+                            val cacheBusy = curCacheState?.isCaching == true
+                            val cacheFailed = curCacheState?.isFailed == true
+                            val cacheLabel = when {
+                                cacheDone -> "已缓存"
+                                cacheBusy -> "缓存中 ${curCacheState?.progress ?: 0}%"
+                                cacheFailed -> "重试缓存"
+                                else -> "缓存"
+                            }
+                            val cacheTint = when {
+                                cacheDone -> Color(0xFF4CAF50)
+                                cacheFailed -> Color(0xFFFF7043)
+                                cacheBusy -> Color(0xFFFFD700)
+                                else -> Color.White
+                            }
+                            var isCacheFocused by remember { mutableStateOf(false) }
+                            val cacheBorderColor = if (isCacheFocused) Color(0xFFFFD700) else Color(0xFF666666)
+                            Box(
+                                modifier = Modifier
+                                    .tvFocusable()
+                                    .onFocusChanged { isCacheFocused = it.isFocused }
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable(enabled = currentEpIndex >= 0 && !cacheDone && !cacheBusy) {
+                                        lineEpisodes.getOrNull(currentEpIndex)?.let { onCacheEpisode(it) }
+                                    }
+                                    .background(Color(0xFF2A2A2A), RoundedCornerShape(8.dp))
+                                    .border(2.dp, cacheBorderColor, RoundedCornerShape(8.dp))
+                                    .padding(8.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (cacheBusy) {
+                                        CircularProgressIndicator(
+                                            progress = { (curCacheState?.progress ?: 0) / 100f },
+                                            modifier = Modifier.size(26.dp),
+                                            color = Color(0xFFFFD700),
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = if (cacheDone) Icons.Default.CloudDone else Icons.Default.CloudDownload,
+                                            contentDescription = "缓存",
+                                            tint = cacheTint,
+                                            modifier = Modifier.size(28.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = cacheLabel,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = cacheTint
+                                    )
+                                }
+                            }
+
                             // 设置按钮
                             var isSettingsFocused by remember { mutableStateOf(false) }
                             val settingsBorderColor = if (isSettingsFocused) Color(0xFFFFD700) else Color(0xFF666666)
@@ -995,6 +1057,29 @@ fun TvPlayContent(
                                                             .size(6.dp)
                                                             .background(color = Color(0xFFFFD700), shape = CircleShape)
                                                     )
+                                                } else {
+                                                    val epCacheState = cacheStates[originalIndex]
+                                                    if (epCacheState?.isCaching == true) {
+                                                        Text(
+                                                            text = "${epCacheState.progress}%",
+                                                            color = Color(0xFFFFD700),
+                                                            fontSize = 9.sp,
+                                                            maxLines = 1,
+                                                            modifier = Modifier
+                                                                .align(Alignment.BottomEnd)
+                                                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                                        )
+                                                    } else if (epCacheState?.isFailed == true) {
+                                                        Text(
+                                                            text = "失败",
+                                                            color = Color(0xFFFF7043),
+                                                            fontSize = 9.sp,
+                                                            maxLines = 1,
+                                                            modifier = Modifier
+                                                                .align(Alignment.BottomEnd)
+                                                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                                                        )
+                                                    }
                                                 }
                                             }
                                         } else {
