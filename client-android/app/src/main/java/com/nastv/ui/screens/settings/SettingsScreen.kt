@@ -64,6 +64,7 @@ fun SettingsScreen(
     val themeMode by viewModel.themeMode.collectAsState()
     val adBlockEnabled by viewModel.adBlockEnabled.collectAsState()
     val requireLoginOnStart by viewModel.requireLoginOnStart.collectAsState()
+    val fullscreenButtonSide by viewModel.fullscreenButtonSide.collectAsState()
     val bufferMaxDuration by viewModel.bufferMaxDuration.collectAsState()
     val bufferMinDuration by viewModel.bufferMinDuration.collectAsState()
     val username by viewModel.username.collectAsState()
@@ -407,6 +408,30 @@ fun SettingsScreen(
             }
 
             Spacer(modifier = Modifier.height(if (isTv) 24.dp else 12.dp))
+
+            // 全屏按钮位置（仅手机播放页：进度条下方那一行）
+            if (!isTv) {
+                Text(
+                    text = "全屏按钮位置",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("left" to "左侧", "right" to "右侧").forEach { (value, label) ->
+                        FilterChip(
+                            selected = fullscreenButtonSide == value,
+                            onClick = { viewModel.setFullscreenButtonSide(value) },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+                Text(
+                    text = "控制播放页进度条那一行里全屏按钮的摆放位置，默认在右侧",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
 
             // 最大缓冲时长
             Text(

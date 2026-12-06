@@ -36,6 +36,7 @@ class PreferencesRepository @Inject constructor(
         val BUFFER_MAX_DURATION_KEY = intPreferencesKey(Constants.PREF_BUFFER_MAX_DURATION)
         val AD_BLOCK_ENABLED_KEY = booleanPreferencesKey(Constants.PREF_AD_BLOCK_ENABLED)
         val REQUIRE_LOGIN_ON_START_KEY = booleanPreferencesKey("require_login_on_start")
+        val FULLSCREEN_BUTTON_SIDE_KEY = stringPreferencesKey("fullscreen_button_side")
         
         // 新增：服务器和账号存储
         val SERVERS_KEY = stringPreferencesKey("servers_json")
@@ -96,6 +97,11 @@ class PreferencesRepository @Inject constructor(
     /** 启动时是否必须手动选择用户并输入密码（true 则跳过自动登录） */
     val requireLoginOnStartFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[REQUIRE_LOGIN_ON_START_KEY] ?: false
+    }
+
+    /** 手机播放页全屏按钮位置："right"（默认，时间行末端）/ "left"（时间行起始端） */
+    val fullscreenButtonSideFlow: Flow<String> = dataStore.data.map { preferences ->
+        preferences[FULLSCREEN_BUTTON_SIDE_KEY] ?: "right"
     }
 
     suspend fun getServerUrl(): String {
@@ -177,6 +183,12 @@ class PreferencesRepository @Inject constructor(
     suspend fun saveRequireLoginOnStart(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[REQUIRE_LOGIN_ON_START_KEY] = enabled
+        }
+    }
+
+    suspend fun saveFullscreenButtonSide(side: String) {
+        dataStore.edit { preferences ->
+            preferences[FULLSCREEN_BUTTON_SIDE_KEY] = side
         }
     }
 

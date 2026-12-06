@@ -97,6 +97,10 @@ class PlayViewModel @Inject constructor(
     private val _adBlockEnabled = MutableStateFlow(false)
     val adBlockEnabled: StateFlow<Boolean> = _adBlockEnabled.asStateFlow()
 
+    /** 全屏按钮是否放在进度条那一行的左侧（设置项：全屏按钮位置） */
+    private val _fullscreenButtonOnLeft = MutableStateFlow(false)
+    val fullscreenButtonOnLeft: StateFlow<Boolean> = _fullscreenButtonOnLeft.asStateFlow()
+
     private val _adBlockStrings = MutableStateFlow<List<String>>(emptyList())
     val adBlockStrings: StateFlow<List<String>> = _adBlockStrings.asStateFlow()
 
@@ -110,6 +114,12 @@ class PlayViewModel @Inject constructor(
         viewModelScope.launch {
             preferencesRepository.adBlockEnabledFlow.collect { enabled ->
                 _adBlockEnabled.value = enabled
+            }
+        }
+        // 持续监听全屏按钮位置（在设置页改完返回播放页也立即生效）
+        viewModelScope.launch {
+            preferencesRepository.fullscreenButtonSideFlow.collect { side ->
+                _fullscreenButtonOnLeft.value = side == "left"
             }
         }
         loadAdBlockStrings()

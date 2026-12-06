@@ -78,6 +78,8 @@ fun PhonePlayContent(
     onSeekStart: () -> Unit,
     onPlayPause: () -> Unit,
     paddingValues: androidx.compose.foundation.layout.PaddingValues,
+    /** 全屏按钮放在进度条行的左侧（设置项「全屏按钮位置」），默认右侧 */
+    fullscreenButtonOnLeft: Boolean = false,
 ) {
     var episodesExpanded by remember { mutableStateOf(false) }
     var sortAscending by remember { mutableStateOf(true) }
@@ -244,10 +246,29 @@ fun PhonePlayContent(
                 thumbColor = pinkColor
             )
 
+            // 全屏按钮：位置由设置决定（左/右），两侧共用同一份实现
+            val fullscreenButton: @Composable () -> Unit = {
+                IconButton(
+                    onClick = { onToggleFullscreen() },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Fullscreen,
+                        contentDescription = "全屏",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (fullscreenButtonOnLeft) {
+                    fullscreenButton()
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
                 Text(
                     text = formatTime(currentPosition),
                     style = MaterialTheme.typography.labelSmall,
@@ -259,17 +280,9 @@ fun PhonePlayContent(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                IconButton(
-                    onClick = { onToggleFullscreen() },
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Fullscreen,
-                        contentDescription = "全屏",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(18.dp)
-                    )
+                if (!fullscreenButtonOnLeft) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    fullscreenButton()
                 }
             }
         }

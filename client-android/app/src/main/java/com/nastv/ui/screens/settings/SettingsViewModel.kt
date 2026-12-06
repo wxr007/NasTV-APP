@@ -40,6 +40,10 @@ class SettingsViewModel @Inject constructor(
     private val _requireLoginOnStart = MutableStateFlow(false)
     val requireLoginOnStart: StateFlow<Boolean> = _requireLoginOnStart.asStateFlow()
 
+    /** 手机播放页全屏按钮位置："right" / "left" */
+    private val _fullscreenButtonSide = MutableStateFlow("right")
+    val fullscreenButtonSide: StateFlow<String> = _fullscreenButtonSide.asStateFlow()
+
     private val _bufferMaxDuration = MutableStateFlow(100)
     val bufferMaxDuration: StateFlow<Int> = _bufferMaxDuration.asStateFlow()
 
@@ -63,6 +67,7 @@ class SettingsViewModel @Inject constructor(
             _themeMode.value = preferencesRepository.themeModeFlow.first()
             _adBlockEnabled.value = preferencesRepository.adBlockEnabledFlow.first()
             _requireLoginOnStart.value = preferencesRepository.requireLoginOnStartFlow.first()
+            _fullscreenButtonSide.value = preferencesRepository.fullscreenButtonSideFlow.first()
             _bufferMaxDuration.value = preferencesRepository.bufferMaxDurationFlow.first()
             _bufferMinDuration.value = preferencesRepository.bufferMinDurationFlow.first()
             _username.value = preferencesRepository.usernameFlow.first()
@@ -127,6 +132,13 @@ class SettingsViewModel @Inject constructor(
         _requireLoginOnStart.value = enabled
         viewModelScope.launch {
             preferencesRepository.saveRequireLoginOnStart(enabled)
+        }
+    }
+
+    fun setFullscreenButtonSide(side: String) {
+        _fullscreenButtonSide.value = side
+        viewModelScope.launch {
+            preferencesRepository.saveFullscreenButtonSide(side)
         }
     }
 

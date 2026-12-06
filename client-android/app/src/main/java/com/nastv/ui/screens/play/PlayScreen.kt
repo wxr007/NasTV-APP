@@ -86,6 +86,7 @@ fun PlayScreen(
     val bufferMinDuration by viewModel.bufferMinDuration.collectAsState()
     val sourceName by viewModel.sourceName.collectAsState()
     val adBlockEnabled by viewModel.adBlockEnabled.collectAsState()
+    val fullscreenButtonOnLeft by viewModel.fullscreenButtonOnLeft.collectAsState()
 
     // Player state for custom controls
     var isPlaying by remember { mutableStateOf(false) }
@@ -792,6 +793,7 @@ fun PlayScreen(
                             onPlayPause = {
                                 if (isPlaying) exoPlayer.pause() else exoPlayer.play()
                             },
+                            fullscreenButtonOnLeft = fullscreenButtonOnLeft,
                             paddingValues = paddingValues,
                         )
                     }
