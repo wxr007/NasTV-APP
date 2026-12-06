@@ -655,7 +655,8 @@ fun PlayScreen(
                                 IconButton(
                                     onClick = { viewModel.toggleFullscreen() },
                                     modifier = Modifier
-                                        .align(Alignment.TopEnd)
+                                        // 与竖屏进度条行的全屏按钮保持一致：设置里选左就靠左上角
+                                        .align(if (fullscreenButtonOnLeft) Alignment.TopStart else Alignment.TopEnd)
                                         .padding(16.dp)
                                         .size(40.dp)
                                         .background(Color.Black.copy(alpha = 0.4f), CircleShape)
