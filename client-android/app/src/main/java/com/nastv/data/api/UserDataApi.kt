@@ -3,6 +3,7 @@ package com.nastv.data.api
 import com.nastv.data.model.ApiResponse
 import com.nastv.data.model.CachedEpisode
 import com.nastv.data.model.CachedVideo
+import com.nastv.data.model.CachedVideoGroup
 import com.nastv.data.model.FavoriteItem
 import com.nastv.data.model.PlayHistory
 import com.squareup.moshi.Json
@@ -89,6 +90,14 @@ interface UserDataApi {
      */
     @GET("api/cache/videos")
     suspend fun getCachedVideos(): ApiResponse<List<CachedVideo>>
+
+    /**
+     * GET /api/cache/groups
+     * Get video groups defined by the server (already filtered by user access).
+     * Response items: { id, name }
+     */
+    @GET("api/cache/groups")
+    suspend fun getCachedVideoGroups(): ApiResponse<List<CachedVideoGroup>>
 }
 
 @JsonClass(generateAdapter = true)

@@ -6,6 +6,7 @@ import com.nastv.data.api.UpdatePlayProgressRequest
 import com.nastv.data.api.UserDataApi
 import com.nastv.data.model.CachedEpisode
 import com.nastv.data.model.CachedVideo
+import com.nastv.data.model.CachedVideoGroup
 import com.nastv.data.model.FavoriteItem
 import com.nastv.data.model.PlayHistory
 import javax.inject.Inject
@@ -129,6 +130,20 @@ class UserDataRepository @Inject constructor(
                 response.data
             } else {
                 throw ApiException(response.message ?: "Failed to get cached videos")
+            }
+        }
+    }
+
+    /**
+     * 服务端定义的视频组列表（已按当前用户权限过滤，顺序即服务端顺序）
+     */
+    suspend fun getCachedVideoGroups(): Result<List<CachedVideoGroup>> {
+        return safeApiCall {
+            val response = userDataApi.getCachedVideoGroups()
+            if (response.isSuccess && response.data != null) {
+                response.data
+            } else {
+                throw ApiException(response.message ?: "Failed to get cached video groups")
             }
         }
     }

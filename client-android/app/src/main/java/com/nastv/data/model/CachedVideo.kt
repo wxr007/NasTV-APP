@@ -25,5 +25,12 @@ data class CachedVideo(
     val cachedCount: Int = 0,
 
     @Json(name = "updatedAt")
-    val updatedAt: String? = null
+    val updatedAt: String? = null,
+
+    /**
+     * 所属视频组 ID（服务端 `cache:video-group:{sourceId}:{videoId}`），未分组为 null。
+     * 分组的定义与归属全部由服务端维护，客户端只负责展示。
+     */
+    @Json(name = "groupId")
+    val groupId: String? = null
 )
