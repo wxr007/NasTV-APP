@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.BackHandler
@@ -68,6 +69,14 @@ fun SettingsScreen(
     val username by viewModel.username.collectAsState()
     val userRole by viewModel.userRole.collectAsState()
     val serverName by viewModel.serverName.collectAsState()
+
+    // 版本号取自安装包（Gradle 从 client-android/version.properties 写入），不再硬编码
+    val context = LocalContext.current
+    val versionName = remember {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "-"
+    }
     
     var showThemeDialog by remember { mutableStateOf(false) }
 
@@ -819,7 +828,7 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(if (isTv) 16.dp else 8.dp))
 
             Text(
-                text = "NasTV v1.0",
+                text = "NasTV v$versionName",
                 style = if (isTv) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
