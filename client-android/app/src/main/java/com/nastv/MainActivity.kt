@@ -49,20 +49,24 @@ class MainActivity : ComponentActivity() {
                 if (forceTvMode) true else DeviceUtils.isTvDevice(context)
             }
 
-            // 统一逻辑宽度为 960dp：各机顶盒上报的 densityDpi 不一致（720p@320dpi 只有 640dp 宽，
-            // 4K@320dpi 有 1920dp 宽），写死的 dp/sp 会随盒子变得过挤或过小。
-            // 这里按实际输出像素宽重算 density，让所有盒子都得到同样的 960×540dp 画布。
-            val tvDensity = remember(
+            // 各机顶盒上报的 densityDpi 不一致：有的 720p@320dpi 只有 640dp 逻辑宽，写死的 dp/sp 会被放大到挤爆；
+            // 而逻辑宽 >= 960dp 的盒子本身显示正常，不能强行压成 960dp（会反过来变挤）。
+            // 所以只在逻辑宽度不足 960dp 时按实际像素宽重算 density，把画布补到 960dp；其余设备保持系统密度不变。
+            val systemDensity = LocalDensity.current
+            val densityOverride = remember(
                 configuration.screenWidthDp,
                 configuration.screenHeightDp,
-                configuration.densityDpi
+                configuration.densityDpi,
+                systemDensity
             ) {
-                val widthPx = context.resources.displayMetrics.widthPixels
-                if (widthPx > 0) widthPx / 960f else 1f
-            }
-            val densityOverride = remember(tvDensity) {
-                // 统一 fontScale = 1f，避免不同盒子系统字号设置导致文字缩放不一致
-                Density(density = tvDensity, fontScale = 1f)
+                val dm = context.resources.displayMetrics
+                val widthPx = dm.widthPixels
+                val logicalWidthDp = if (dm.density > 0f) widthPx / dm.density else 960f
+                if (widthPx > 0 && logicalWidthDp < 960f - 0.5f) {
+                    Density(density = widthPx / 960f, fontScale = systemDensity.fontScale)
+                } else {
+                    systemDensity
+                }
             }
             
             val systemDark = isSystemInDarkTheme()
