@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.navigation.compose.rememberNavController
 import com.nastv.data.local.PreferencesRepository
 import com.nastv.ui.navigation.NavGraph
@@ -39,11 +41,28 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val context = LocalContext.current
+            val configuration = LocalConfiguration.current
             val forceTvMode by preferencesRepository.forceTvModeFlow.collectAsState(initial = false)
             val themeMode by preferencesRepository.themeModeFlow.collectAsState(initial = "system")
             
             val isTv = remember(forceTvMode) {
                 if (forceTvMode) true else DeviceUtils.isTvDevice(context)
+            }
+
+            // 统一逻辑宽度为 960dp：各机顶盒上报的 densityDpi 不一致（720p@320dpi 只有 640dp 宽，
+            // 4K@320dpi 有 1920dp 宽），写死的 dp/sp 会随盒子变得过挤或过小。
+            // 这里按实际输出像素宽重算 density，让所有盒子都得到同样的 960×540dp 画布。
+            val tvDensity = remember(
+                configuration.screenWidthDp,
+                configuration.screenHeightDp,
+                configuration.densityDpi
+            ) {
+                val widthPx = context.resources.displayMetrics.widthPixels
+                if (widthPx > 0) widthPx / 960f else 1f
+            }
+            val densityOverride = remember(tvDensity) {
+                // 统一 fontScale = 1f，避免不同盒子系统字号设置导致文字缩放不一致
+                Density(density = tvDensity, fontScale = 1f)
             }
             
             val systemDark = isSystemInDarkTheme()
@@ -55,14 +74,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            NasTVTheme(darkTheme = darkTheme, isTv = isTv) {
-                CompositionLocalProvider(LocalIsTv provides isTv) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background
-                    ) {
-                        val navController = rememberNavController()
-                        NavGraph(navController = navController)
+            CompositionLocalProvider(LocalDensity provides densityOverride) {
+                NasTVTheme(darkTheme = darkTheme, isTv = isTv) {
+                    CompositionLocalProvider(LocalIsTv provides isTv) {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = MaterialTheme.colorScheme.background
+                        ) {
+                            val navController = rememberNavController()
+                            NavGraph(navController = navController)
+                        }
                     }
                 }
             }
