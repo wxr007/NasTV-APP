@@ -45,6 +45,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
 import com.nastv.ui.components.TvApiProviderDialog
+import com.nastv.ui.components.remoteDigitOrNull
 import com.nastv.ui.components.TvSearchKeyboard
 import com.nastv.ui.components.TvSourceSelectDialog
 import com.nastv.ui.theme.NasTVBackground
@@ -129,6 +131,12 @@ fun TvSearchContent(
             .fillMaxSize()
             .background(NasTVBackground)
             .padding(24.dp)
+            // 遥控器数字键直接写进搜索框（主键盘/小键盘 0-9 均可）
+            .onPreviewKeyEvent { event ->
+                val digit = event.remoteDigitOrNull() ?: return@onPreviewKeyEvent false
+                viewModel.appendInput(digit)
+                true
+            }
     ) {
         // 左侧：键盘区域 (~35%)
         Column(

@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -90,7 +91,19 @@ fun TvFormDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                // 遥控器数字键直接写进当前正在输入的字段（主键盘/小键盘 0-9 均可）
+                .onPreviewKeyEvent { event ->
+                    val digit = event.remoteDigitOrNull() ?: return@onPreviewKeyEvent false
+                    val index = activeIndex
+                    if (index in values.indices) {
+                        values[index] = values[index] + digit
+                        true
+                    } else {
+                        false
+                    }
+                },
             contentAlignment = Alignment.Center
         ) {
             Surface(
@@ -123,7 +136,9 @@ fun TvFormDialog(
                                         activeIndex = index
                                         fieldRequesters[index].requestFocus()
                                     },
-                                    modifier = Modifier.focusRequester(fieldRequesters[index])
+                                    modifier = Modifier.focusRequester(fieldRequesters[index]),
+                                    // 焦点移到哪个字段，那个字段就是当前输入目标
+                                    onFocused = { activeIndex = index }
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
                             }
@@ -195,7 +210,8 @@ private fun TvFormFieldRow(
     value: String,
     active: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onFocused: () -> Unit = {}
 ) {
     var focused by remember { mutableStateOf(false) }
     val borderColor = when {
@@ -207,7 +223,10 @@ private fun TvFormFieldRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged {
+                focused = it.isFocused
+                if (it.isFocused) onFocused()
+            }
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .background(FIELD_BACKGROUND, RoundedCornerShape(8.dp))
